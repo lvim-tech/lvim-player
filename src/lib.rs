@@ -12,6 +12,7 @@ pub mod fullscreen;
 mod output;
 mod player;
 pub mod resample;
+pub mod serve;
 pub mod source;
 pub mod video;
 pub mod view;

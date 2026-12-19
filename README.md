@@ -41,10 +41,26 @@ In **lvc**: `v p` (or the leader then `M`) plays the file under the cursor in th
 player, paused on the first picture. In **lfz**: `ctrl-]` on a sound or a video goes into its player (on a text
 file it still focuses Neovim). While the player is open, its keys are the button bar.
 
+## In Neovim
+
+The repository is a Neovim plugin too (`lua/lvim-player`): the player over a window, for
+[lvim-commander](https://github.com/lvim-tech/lvim-commander) (`vp` plays the file under the cursor over the quick
+view, `vf` opens a sound or a video in the player, paused) and [lvim-picker](https://github.com/lvim-tech/lvim-fuzzy-picker)
+(`<C-]>` on a sound or a video in the preview). Neovim does not hand its terminal over, so `lvim-player --serve` plays the
+file and writes the pictures to the terminal's device itself, as [lvim-image](https://github.com/lvim-tech/lvim-image)
+does; a float over the window lays the cells they show in, and the bar. The float has the focus and the keys above;
+`q` / `Esc` close it. Pictures need kitty's Unicode placeholders (lvim-image's detection); elsewhere it plays the sound,
+with the bar in cells, and `f` still opens the whole screen.
+
+```lua
+require("lvim-player").open({ win = vim.api.nvim_get_current_win(), path = "clip.mp4", paused = false })
+```
+
 ## The program
 
 ```
 lvim-player FILE [--fps N] [--half] [--no-video]
+lvim-player --serve        # for Neovim: JSON lines on stdin (src/serve.rs)
 ```
 
 - `--fps N`: at most N pictures a second (60; the video's own rate is the cap below that);

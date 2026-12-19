@@ -547,7 +547,7 @@ impl Drop for View {
 
 /// The bar as a picture, `w` × `h` on a clear ground: the played part a thick line, the rest a thin one, both
 /// through the middle of the row.
-fn bar_image(w: u32, h: u32, filled: u32, colors: ([u8; 3], [u8; 3])) -> Vec<u8> {
+pub(crate) fn bar_image(w: u32, h: u32, filled: u32, colors: ([u8; 3], [u8; 3])) -> Vec<u8> {
     let mut px = vec![0u8; (w * h * 4) as usize];
     let thick = (h / 8).max(2);
     let thin = (h / 18).max(1);

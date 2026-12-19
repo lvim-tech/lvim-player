@@ -8,7 +8,7 @@
 //! graphics protocol where the terminal has it (kitty, Ghostty, WezTerm; through Zellij too), in half blocks
 //! where it does not or with `--half`. `--fps N` caps the picture's frames a second (60; the video's own rate
 //! is the cap below that, and a terminal that is slower gets fewer, never a backlog);
-//! `--no-video` plays only the sound.
+//! `--no-video` plays only the sound. `--serve` is the player for Neovim (src/serve.rs): JSON commands on stdin.
 
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -58,8 +58,13 @@ fn main() {
             Some("--fps") => fps = args.next().and_then(|v| v.to_str()?.parse::<f64>().ok()).filter(|f| *f >= 1.0),
             Some("--half") => half = true,
             Some("--no-video") => want_video = false,
+            // for Neovim: JSON commands on stdin, the pictures straight to the terminal's device (see `serve`)
+            Some("--serve") => {
+                lvim_player::serve::run();
+                return;
+            }
             Some("-h" | "--help") => {
-                println!("lvim-player FILE [--fps N] [--half] [--no-video]");
+                println!("lvim-player FILE [--fps N] [--half] [--no-video]\nlvim-player --serve   (for Neovim: JSON lines on stdin)");
                 return;
             }
             _ => path = Some(PathBuf::from(a)),
