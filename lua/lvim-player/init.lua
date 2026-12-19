@@ -510,6 +510,10 @@ function M.open(opts)
     self.buf = api.nvim_create_buf(false, true)
     vim.bo[self.buf].bufhidden = "wipe"
     vim.bo[self.buf].filetype = "lvim-player"
+    -- no cursor over the picture (lvim-utils hides it while this buffer is current; the buffer is wiped on close)
+    pcall(function()
+        require("lvim-utils.cursor").mark_hide_buffer(self.buf, true)
+    end)
     self.at = self:place()
     -- a video's float stays hidden (the keys are its already) till its first picture is on the terminal: what the
     -- window under it showed stays there meanwhile, not an empty place
