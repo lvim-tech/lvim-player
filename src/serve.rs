@@ -18,7 +18,8 @@
 //!
 //! Out (on stdout): `{"event":"opened","video":B,"cols":C,"rows":R}` (the picture's cells, centred in the area
 //! by the program), `{"event":"state","pos":…,"duration":…,"paused":…,"volume":…,"ended":…,"fullscreen":…}`
-//! when it changes (the time by tenths), `{"event":"error","message":…}`, `{"event":"stopped"}`.
+//! when it changes (the time by tenths), `{"event":"shown"}` once the first picture is on the terminal (the
+//! program can keep what it showed there till then), `{"event":"error","message":…}`, `{"event":"stopped"}`.
 
 use std::fs::File;
 use std::io::{BufRead, Write};
@@ -327,6 +328,10 @@ pub fn run() {
             if let (Some(f), Some(p), true) = (x.player.frame(), x.pic, x.frames) {
                 let b = x.frame_bytes(&f, p);
                 x.send(&b);
+                // the first picture is on the terminal: the program may show its cells now (it kept its preview till then)
+                if x.last.is_none() {
+                    out(&json!({"event": "shown"}));
+                }
                 x.last = Some(f);
             }
             if let Some(b) = x.bar_bytes() {

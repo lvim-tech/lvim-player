@@ -22,6 +22,9 @@ local closed = false
 local s = P.open({ win = vim.api.nvim_get_current_win(), path = video, paused = false, tty = tty, output = "silent", picture = true,
     on_close = function() closed = true end })
 check(s ~= nil, "it opens")
+check(vim.api.nvim_win_get_config(s.win).hide == true, "the float waits hidden for the first picture")
+check(vim.wait(3000, function() return vim.api.nvim_win_get_config(s.win).hide == false end, 10), "the float shows with the first picture")
+check((vim.fn.getfsize(tty) or 0) > 0, "the picture went to the terminal before the float showed")
 local function lines()
     return table.concat(vim.api.nvim_buf_get_lines(s.buf, 0, -1, false), "\n")
 end

@@ -200,10 +200,28 @@ end
 --- The float's size: the anchor window's.
 function S:size()
     local w, h = api.nvim_win_get_width(self.anchor), api.nvim_win_get_height(self.anchor)
-    return math.max(10, w), math.max(3, h)
+    -- its winbar too: the player takes the whole window
+    local info = vim.fn.getwininfo(self.anchor)[1] or {}
+    return math.max(10, w), math.max(3, h + (tonumber(info.winbar) or 0))
 end
 
---- Where the float goes: over the anchor's text (under its winbar), in the editor's cells. `relative = "win"` is not used: the
+--- Is there a border on side `i` of a float (`2` top, `8` left, as `nvim_open_win`'s border list): 1 or 0.
+---@param cfg table?
+---@param i integer
+---@return integer
+local function edge(cfg, i)
+    local b = type(cfg) == "table" and cfg.relative ~= "" and cfg.border or nil
+    if type(b) ~= "table" or #b == 0 then
+        return (type(b) == "string" and b ~= "none" and b ~= "") and 1 or 0
+    end
+    local c = b[(i - 1) % #b + 1]
+    if type(c) == "table" then
+        c = c[1]
+    end
+    return (c and c ~= "") and 1 or 0
+end
+
+--- Where the float goes: over the whole anchor (its winbar too), in the editor's cells. `relative = "win"` is not used: the
 --- anchor may be a float inside another (a panel of lvim-commander's frame), and there that puts the player rows away from it.
 ---@return table
 function S:place()
@@ -213,8 +231,9 @@ function S:place()
     local z = ok and tonumber(cfg.zindex) or 50
     return {
         relative = "editor",
-        row = math.max(0, (pos[1] or 1) - 1 + (tonumber(info.winbar) or 0)),
-        col = math.max(0, (pos[2] or 1) - 1),
+        -- a float's position is its border's corner: the text starts past the border's top row and left column
+        row = math.max(0, (pos[1] or 1) - 1 + edge(cfg, 2)),
+        col = math.max(0, (pos[2] or 1) - 1 + edge(cfg, 8)),
         width = self.w,
         height = self.h,
         zindex = math.max(60, z + 10),
@@ -341,8 +360,21 @@ function S:render()
     end
 end
 
+--- Show the float that waited for the first picture.
+function S:reveal()
+    if not self.waiting or self.closed then
+        return
+    end
+    self.waiting = false
+    if self.win and api.nvim_win_is_valid(self.win) then
+        pcall(api.nvim_win_set_config, self.win, { hide = false })
+    end
+end
+
 function S:on_event(e)
-    if e.event == "opened" then
+    if e.event == "shown" then
+        self:reveal()
+    elseif e.event == "opened" then
         self.video = e.video == true
         self.pic_cols, self.pic_rows = e.cols, e.rows
     elseif e.event == "state" then
@@ -363,6 +395,7 @@ function S:on_event(e)
     elseif e.event == "error" then
         self.error = tostring(e.message)
         log("error: %s", self.error)
+        self:reveal()
     elseif e.event == "stopped" then
         return self:close("stopped")
     end
@@ -478,11 +511,21 @@ function M.open(opts)
     vim.bo[self.buf].bufhidden = "wipe"
     vim.bo[self.buf].filetype = "lvim-player"
     self.at = self:place()
+    -- a video's float stays hidden (the keys are its already) till its first picture is on the terminal: what the
+    -- window under it showed stays there meanwhile, not an empty place
+    self.waiting = self.video and self.can
     self.win = api.nvim_open_win(self.buf, true, vim.tbl_extend("force", self.at, {
         style = "minimal",
         focusable = true,
         noautocmd = true,
+        hide = self.waiting or nil,
     }))
+    if self.waiting then
+        -- in case no picture comes (a broken file, a slow disk): shown anyway
+        vim.defer_fn(function()
+            self:reveal()
+        end, M.config.reveal_ms or 1500)
+    end
     vim.wo[self.win].winhighlight = "Normal:LvimPlayerNormal,NormalFloat:LvimPlayerNormal"
     vim.wo[self.win].wrap = false
     -- the cells of a picture: its id in the colour, nothing else mixed in

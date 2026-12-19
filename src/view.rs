@@ -245,6 +245,12 @@ impl View {
         self.player.as_ref().is_some_and(|p| p.video_info().is_some())
     }
 
+    /// Its first picture is here (or it has none to wait for): till then the host keeps what its preview showed, so
+    /// the place is never blank while the player starts.
+    pub fn ready(&self) -> bool {
+        !self.has_picture() || self.last.is_some() || self.half.is_some()
+    }
+
     pub fn act(&mut self, a: Act) {
         // while the window is open its keys are in it; here only a stop
         if self.fs.is_some() && a != Act::Stop {
@@ -361,6 +367,11 @@ impl View {
                     };
                     t.raw.extend_from_slice(&bytes);
                     self.last = Some(f);
+                }
+                // the first picture, before the host placed it (it shows the preview till then): kept, the draw sends it
+                (None, true) => {
+                    self.last = Some(f);
+                    t.redraw = true;
                 }
                 _ => {
                     self.half = Some(f);
