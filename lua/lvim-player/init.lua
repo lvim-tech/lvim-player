@@ -224,7 +224,8 @@ end
 --- The rows: the picture (or the name of a sound), the keys, the bar.
 function S:layout()
     local w, h = self:size()
-    local hint_row = h >= 6
+    -- the host's own bar says the keys (`on_keys`): no row of them here
+    local hint_row = not self.on_keys and h >= 6
     self.w, self.h = w, h
     self.area_rows = h - 1 - (hint_row and 1 or 0)
     self.hint_row = hint_row
@@ -237,6 +238,17 @@ end
 function S:render()
     if not api.nvim_buf_is_valid(self.buf) then
         return
+    end
+    -- the host's bar: told the keys again when they change (space: play ⇄ pause)
+    if self.on_keys and not self.closed then
+        local hs = self:hints()
+        local sig = table.concat(vim.tbl_map(function(x)
+            return x[1] .. x[2]
+        end, hs), "|")
+        if sig ~= self.keys_sig then
+            self.keys_sig = sig
+            pcall(self.on_keys, hs)
+        end
     end
     local lines, marks = {}, {}
     local w = self.w
@@ -428,7 +440,8 @@ function S:bind()
 end
 
 --- Play `opts.path` over window `opts.win`; the float takes the focus (its keys are the player's), `q` / `Esc` close it.
----   opts = { win, path, paused?, volume?, on_close? }   (tests: tty = a file for the terminal, output = "silent", picture = true)
+---   opts = { win, path, paused?, volume?, on_close?, on_keys? }   on_keys(hints): the host's bar shows the keys instead of a row in the
+---   float ({ { key, what }, … }, again whenever they change)   (tests: tty = a file for the terminal, output = "silent", picture = true)
 ---@param opts table
 ---@return lvim-player.Session?
 function M.open(opts)
@@ -455,6 +468,7 @@ function M.open(opts)
         image = new_id(),
         bar = new_id(),
         on_close = opts.on_close,
+        on_keys = opts.on_keys,
         video = M.kind(opts.path) == "video",
     }, S)
     self:layout()
