@@ -1,0 +1,19 @@
+[package]
+name = "lvim-player"
+version = "0.0.1"
+edition = "2024"
+description = "Audio and video in a terminal, for the lvim tools' previews"
+license = "BSD-3-Clause"
+
+[dependencies]
+# The picture path the previews already use (kitty graphics through unicode placeholders), so the probe
+# measures that path and not a lookalike. A path dependency while this is a probe; a git one when it is a crate.
+lvim-fuzzy-ui = { path = "../lvim-fuzzy-ui" }
+crossterm = { version = "0.29", features = ["use-dev-tty"] }
+libc = "0.2"
+# Audio: decoding in Rust for the formats it covers (ffmpeg, as a process, for the rest), and the output device.
+symphonia = { version = "0.6", features = ["all"] }
+cpal = "0.18"
+
+[profile.release]
+debug = 1
