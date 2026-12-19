@@ -8,11 +8,13 @@
 //! The speed probe that decided how the video part is built is `src/bin/probe.rs`; the plan is
 //! lua/.claude/plan/2026-12-19/lvim-player.md.
 
+pub mod fullscreen;
 mod output;
 mod player;
 pub mod resample;
 pub mod source;
 pub mod video;
+pub mod view;
 
 pub use output::Output;
 pub use player::{Options, Player, State, VideoOptions};

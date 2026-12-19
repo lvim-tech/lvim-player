@@ -59,6 +59,9 @@ pub struct State {
     /// the source's own rate and channels
     pub rate: u32,
     pub channels: usize,
+    /// what the sound device complained of last while playing (it went on), and how many times
+    pub device_error: Option<String>,
+    pub device_errors: u64,
 }
 
 enum Cmd {
@@ -141,6 +144,8 @@ impl Player {
             engine: self.engine,
             rate: self.spec.rate,
             channels: self.spec.channels,
+            device_error: self.shared.device_error.lock().ok().and_then(|e| e.clone()),
+            device_errors: self.shared.device_errors.load(Ordering::Relaxed),
         }
     }
 

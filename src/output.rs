@@ -29,6 +29,9 @@ pub(crate) struct Shared {
     /// the decoder has nothing more to give (until a seek)
     pub done: AtomicBool,
     pub error: Mutex<Option<String>>,
+    /// what the sound device complained of while playing (it goes on), and how many times
+    pub device_error: Mutex<Option<String>>,
+    pub device_errors: std::sync::atomic::AtomicU64,
     pub rate: u32,
     pub channels: usize,
 }
@@ -41,6 +44,8 @@ impl Shared {
             volume: AtomicU32::new(volume.to_bits()),
             done: AtomicBool::new(false),
             error: Mutex::new(None),
+            device_error: Mutex::new(None),
+            device_errors: std::sync::atomic::AtomicU64::new(0),
             rate,
             channels,
         }
@@ -175,7 +180,15 @@ fn build_stream(shared: Arc<Shared>) -> Result<cpal::Stream, String> {
     let cfg = device.default_output_config().map_err(|e| format!("the sound device: {e}"))?;
     let format = cfg.sample_format();
     let config: cpal::StreamConfig = cfg.into();
-    let err = |e: cpal::Error| eprintln!("lvim-player: {e}");
+    // never printed: the player runs inside another program's screen. The device's complaints are counted and the
+    // last one kept, for the state.
+    let errs = shared.clone();
+    let err = move |e: cpal::Error| {
+        errs.device_errors.fetch_add(1, Ordering::Relaxed);
+        if let Ok(mut l) = errs.device_error.lock() {
+            *l = Some(e.to_string());
+        }
+    };
     macro_rules! build {
         ($t:ty) => {
             device.build_output_stream(config, move |data: &mut [$t], _: &cpal::OutputCallbackInfo| shared.pull(data), err, None)
